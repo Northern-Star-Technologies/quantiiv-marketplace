@@ -361,9 +361,9 @@ client.locationReviews.listAll(companyId, { /* same params */ maxPages? })
 - Reviewer contact details and order linkage are unavailable by design. This is
   read-only: it cannot post, edit, or delete a review or an owner response.
 
-## Ottimate — ESR Purchase / Invoice Detail
+## Ottimate — Purchase / Invoice Detail
 
-Vendor invoices and purchase line items for **ESR Hospitality brands**, from the
+Vendor invoices and purchase line items from the
 Ottimate (PlateIQ) feed. Use for purchasing, vendor spend, food/beverage cost,
 invoices, and GL-coded purchase analysis.
 
@@ -400,7 +400,7 @@ client.ottimate.listAllInvoiceLines(companyId, { startDate, ..., maxPages? })
 // Dimensions — resolve values here before filtering
 client.ottimate.listVendors(companyId, { startDate, ... })    // accounting_vendor + vendor_names[]
 client.ottimate.listAccounts(companyId, { startDate, ... })   // GL accounts
-client.ottimate.listLocations(companyId, { startDate, ... })  // ESR <-> Quantiiv crosswalk
+client.ottimate.listLocations(companyId, { startDate, ... })  // source <-> Quantiiv crosswalk
 
 // Shared filters: location[], ottimateLocation[], vendor[], glAccount[],
 // glAccountName[], invoiceId[], invoiceNumber[], exportStatus, search
@@ -426,30 +426,25 @@ silently ignored parameter. `getCoverage().unsupported_fields` lists all of them
   all. Anything before it is missing data. Use `getCoverage` to tell "no
   purchases" from "not delivered yet".
 - **Group vendors on `accounting_vendor`, not `vendor_name`.** The printed
-  spelling fragments large vendors (US Foods is printed four ways); ~45.6% of
-  spend sits under vendors with more than one spelling. `vendor_names[]` keeps the
+  spelling can fragment vendors across rows. `vendor_names[]` keeps the
   source-native spellings. Caveat: the accounting label maps differently per brand
   in places, so **cross-brand vendor rollups are unreliable**.
-- **A null GL account is a real, material bucket** — roughly 1.5% of rows carrying
-  ~12% of spend. Report it as uncategorized; never drop it or treat it as $0.
+- **A null GL account is a real bucket.** Report it as uncategorized; never drop it or treat it as $0.
 - **Negative `quantity` / `amount` / `total_amount` are genuine credits and
   returns.** Do not filter them out; they belong in spend totals.
 - **Use the returned `amount`.** Do not recompute `quantity × unit_price` — they
-  disagree on ~5% of rows from pack/rounding differences.
+  can disagree because of pack or rounding differences.
 - **GL account is the only coding dimension.** No category taxonomy, cost center
   or department exists, and Quantiiv applies no categorization of its own.
-- **A company IS an ESR brand.** Each brand is a physically separate dataset, so
-  scope to a brand by calling with that brand's `companyId`. There is no brand
-  filter, and `ottimate_group` is the whole org (`Ethan Stowell Restaurants`) on
-  every row.
+- **Each company is a separate dataset.** Scope it with `companyId`. There is no brand
+  filter, and `ottimate_group` identifies the organization, not the brand.
 - **`invoice_id` is the only unique invoice key.** `invoice_number` is the
   vendor's printed number and repeats across vendors.
 - **Everything is source-native except `meta.source.quantiiv_applied_fields`** —
   location name/id and lineage. Distinguish these when explaining a value.
-- **Source location strings carry diacritics** (`Tavoláta - Cap Hill`) and differ
-  from canonical Quantiiv names (`Tavolata - Capitol Hill`). Never join by name —
+- **Source location strings can differ from canonical Quantiiv names.** Never join by name —
   use `listLocations`.
-- **`has_pos_location: false`** marks a real ESR cost centre with no POS record
+- **`has_pos_location: false`** marks a real cost centre with no POS record
   (stadium kiosks, commissary, overhead). A location-scoped caller sees
   `excludes_unmapped_sites: true` rather than a quietly smaller total.
 - **Keep paging while `pagination.has_more` is true** before quoting any total,
